@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trening Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e0f;
+    --surface: #1a1a1c;
+    --surface2: #242426;
+    --border: #2e2e31;
+    --orange: #fc4c02;
+    --orange-dim: rgba(252,76,2,0.12);
+    --orange-glow: rgba(252,76,2,0.25);
+    --text: #f0ede8;
+    --muted: #888680;
+    --green: #4ade80;
+    --blue: #60a5fa;
+    --font-display: 'Syne', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-display);
+    min-height: 100vh;
+    padding: 0;
+    overflow-x: hidden;
+  }
+
+  /* AUTH SCREEN */
+  #auth-screen {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    text-align: center;
+    position: relative;
+  }
+  .bg-grid {
+    position: fixed; inset: 0; z-index: 0;
+    background-image: linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.4;
+    pointer-events: none;
+  }
+  .bg-glow {
+    position: fixed; top: -200px; left: 50%; transform: translateX(-50%);
+    width: 600px; height: 600px; border-radius: 50%;
+    background: radial-gradient(circle, var(--orange-glow) 0%, transparent 70%);
+    z-index: 0; pointer-events: none;
+  }
+  .auth-content { position: relative; z-index: 1; max-width: 380px; }
+  .logo-mark {
+    width: 64px; height: 64px; border-radius: 16px;
+    background: var(--orange); display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1.5rem; font-size: 28px;
+  }
+  .auth-title {
+    font-size: 2.2rem; font-weight: 800; line-height: 1.1;
+    margin-bottom: 0.75rem; letter-spacing: -0.02em;
+  }
+  .auth-title span { color: var(--orange); }
+  .auth-sub { color: var(--muted); font-size: 0.95rem; line-height: 1.6; margin-bottom: 2rem; font-family: var(--font-mono); }
+
+  .setup-box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 1.5rem; margin-bottom: 1.5rem; text-align: left;
+  }
+  .setup-box h3 { font-size: 0.75rem; font-weight: 600; color: var(--orange); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 1rem; }
+  .input-group { margin-bottom: 0.75rem; }
+  .input-group label { display: block; font-size: 0.75rem; color: var(--muted); font-family: var(--font-mono); margin-bottom: 0.35rem; }
+  .input-group input {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 0.6rem 0.85rem; color: var(--text);
+    font-family: var(--font-mono); font-size: 0.85rem; outline: none;
+    transition: border-color 0.2s;
+  }
+  .input-group input:focus { border-color: var(--orange); }
+  .input-group input::placeholder { color: #555; }
+
+  .btn-strava {
+    width: 100%; padding: 0.9rem; border-radius: 12px;
+    background: var(--orange); border: none; color: white;
+    font-family: var(--font-display); font-weight: 700; font-size: 1rem;
+    cursor: pointer; transition: all 0.2s; letter-spacing: 0.01em;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-strava:hover { background: #e64400; transform: translateY(-1px); box-shadow: 0 8px 24px var(--orange-glow); }
+  .btn-strava:active { transform: translateY(0); }
+  .btn-strava:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .help-text { font-size: 0.75rem; color: var(--muted); font-family: var(--font-mono); line-height: 1.7; }
+  .help-text a { color: var(--orange); text-decoration: none; }
+
+  /* DASHBOARD */
+  #dashboard { display: none; padding: 0 0 4rem; }
+
+  .top-bar {
+    padding: 1rem 1.25rem;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; background: rgba(14,14,15,0.92);
+    backdrop-filter: blur(12px); z-index: 10;
+  }
+  .top-bar-title { font-size: 1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .top-bar-title .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); }
+  .btn-logout {
+    font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted);
+    background: none; border: 1px solid var(--border); border-radius: 6px;
+    padding: 0.3rem 0.6rem; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-logout:hover { color: var(--text); border-color: var(--muted); }
+
+  .athlete-strip {
+    padding: 1.25rem;
+    display: flex; align-items: center; gap: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .athlete-avatar {
+    width: 48px; height: 48px; border-radius: 50%;
+    border: 2px solid var(--orange); overflow: hidden; flex-shrink: 0;
+  }
+  .athlete-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .athlete-avatar-placeholder {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: var(--orange-dim); border: 2px solid var(--orange);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; color: var(--orange); font-size: 1.1rem; flex-shrink: 0;
+  }
+  .athlete-info .name { font-weight: 700; font-size: 1rem; }
+  .athlete-info .sub { font-size: 0.75rem; color: var(--muted); font-family: var(--font-mono); }
+
+  .section-label {
+    font-size: 0.65rem; font-weight: 600; color: var(--muted);
+    letter-spacing: 0.12em; text-transform: uppercase;
+    padding: 1.25rem 1.25rem 0.5rem; font-family: var(--font-mono);
+  }
+
+  /* STATS GRID */
+  .stats-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 10px; padding: 0 1.25rem 0.5rem;
+  }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 1rem;
+    position: relative; overflow: hidden;
+  }
+  .stat-card.highlight { border-color: var(--orange); background: var(--orange-dim); }
+  .stat-card .stat-icon { font-size: 1.1rem; margin-bottom: 0.4rem; }
+  .stat-card .stat-val {
+    font-size: 1.5rem; font-weight: 800; line-height: 1;
+    margin-bottom: 0.2rem; letter-spacing: -0.02em;
+  }
+  .stat-card .stat-unit { font-size: 0.7rem; color: var(--muted); font-family: var(--font-mono); }
+  .stat-card .stat-label { font-size: 0.7rem; color: var(--muted); font-family: var(--font-mono); margin-top: 0.3rem; }
+  .stat-card.full-width { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
+  .stat-card.full-width .stat-right { text-align: right; }
+
+  /* WEEK BAR CHART */
+  .week-chart { padding: 0 1.25rem 0.5rem; }
+  .bars { display: flex; align-items: flex-end; gap: 6px; height: 80px; }
+  .bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+  .bar {
+    width: 100%; border-radius: 4px 4px 0 0;
+    background: var(--surface2); transition: height 0.6s cubic-bezier(0.34,1.56,0.64,1);
+    min-height: 4px;
+  }
+  .bar.cycling { background: var(--orange); }
+  .bar.other { background: var(--surface2); border: 1px solid var(--border); }
+  .bar-day { font-size: 0.6rem; color: var(--muted); font-family: var(--font-mono); }
+  .bar-today .bar { box-shadow: 0 0 12px var(--orange-glow); }
+  .bar-today .bar-day { color: var(--orange); }
+
+  /* AI SUMMARY */
+  .ai-card {
+    margin: 0 1.25rem 0.5rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden;
+  }
+  .ai-card-header {
+    padding: 0.85rem 1rem;
+    display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  .ai-badge {
+    font-size: 0.6rem; font-weight: 600; letter-spacing: 0.08em;
+    background: var(--orange-dim); color: var(--orange);
+    border: 1px solid rgba(252,76,2,0.3); border-radius: 4px;
+    padding: 2px 6px; font-family: var(--font-mono);
+  }
+  .ai-card-body { padding: 1rem; }
+  .ai-text {
+    font-size: 0.88rem; line-height: 1.75; color: var(--text);
+    font-family: var(--font-mono); font-weight: 400;
+  }
+  .ai-text .highlight-word { color: var(--orange); font-weight: 500; }
+  .ai-loading {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.8rem; color: var(--muted); font-family: var(--font-mono);
+    padding: 0.5rem 0;
+  }
+  .spinner {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid var(--border); border-top-color: var(--orange);
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* SUGGESTIONS */
+  .suggestions { padding: 0 1.25rem; }
+  .suggestion-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 0.85rem 1rem;
+    margin-bottom: 8px; display: flex; align-items: flex-start; gap: 10px;
+  }
+  .sug-icon { font-size: 1.1rem; flex-shrink: 0; margin-top: 1px; }
+  .sug-day { font-size: 0.65rem; color: var(--orange); font-family: var(--font-mono); font-weight: 600; letter-spacing: 0.08em; margin-bottom: 2px; }
+  .sug-text { font-size: 0.82rem; color: var(--text); font-family: var(--font-mono); line-height: 1.55; }
+
+  /* RECENT */
+  .activity-list { padding: 0 1.25rem; }
+  .activity-item {
+    border-bottom: 1px solid var(--border); padding: 0.85rem 0;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .activity-item:last-child { border-bottom: none; }
+  .act-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem; flex-shrink: 0;
+    background: var(--surface2);
+  }
+  .act-icon.cycling { background: var(--orange-dim); }
+  .act-info { flex: 1; min-width: 0; }
+  .act-name { font-size: 0.85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .act-date { font-size: 0.7rem; color: var(--muted); font-family: var(--font-mono); }
+  .act-stats { text-align: right; flex-shrink: 0; }
+  .act-dist { font-size: 0.9rem; font-weight: 700; }
+  .act-time { font-size: 0.7rem; color: var(--muted); font-family: var(--font-mono); }
+
+  /* LOADING OVERLAY */
+  #loading-overlay {
+    position: fixed; inset: 0; background: var(--bg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 100; gap: 16px;
+  }
+  .loading-logo { font-size: 2rem; animation: pulse 1.5s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .loading-text { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+
+  .error-banner {
+    margin: 0.75rem 1.25rem; background: rgba(239,68,68,0.1);
+    border: 1px solid rgba(239,68,68,0.3); border-radius: 10px;
+    padding: 0.75rem 1rem; font-size: 0.8rem; color: #fca5a5;
+    font-family: var(--font-mono); display: none;
+  }
+
+  .refresh-btn {
+    margin: 0.5rem 1.25rem 0;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 0.6rem 1rem; color: var(--muted);
+    font-family: var(--font-mono); font-size: 0.75rem; cursor: pointer;
+    transition: all 0.2s; display: flex; align-items: center; gap: 6px; width: fit-content;
+  }
+  .refresh-btn:hover { color: var(--text); border-color: var(--muted); }
+
+  .legend { display: flex; gap: 12px; padding: 0.35rem 1.25rem 0.75rem; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 0.65rem; color: var(--muted); font-family: var(--font-mono); }
+  .legend-dot { width: 8px; height: 8px; border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+
+<!-- LOADING -->
+<div id="loading-overlay" style="display:none">
+  <div class="loading-logo">🚴</div>
+  <div class="loading-text">Ładowanie danych...</div>
+</div>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen">
+  <div class="auth-content">
+    <div class="logo-mark">🚴</div>
+    <h1 class="auth-title">Twój<br><span>trening dashboard</span></h1>
+    <p class="auth-sub">AI podsumowanie, tygodniowe statsy i sugestie treningowe — po polsku.</p>
+
+    <div class="setup-box">
+      <h3>⚙️ Konfiguracja Strava API</h3>
+      <div class="input-group">
+        <label>CLIENT ID</label>
+        <input type="text" id="client-id" placeholder="np. 123456" />
+      </div>
+      <div class="input-group">
+        <label>CLIENT SECRET</label>
+        <input type="password" id="client-secret" placeholder="abc123def456..." />
+      </div>
+      <div class="input-group">
+        <label>REDIRECT URI</label>
+        <input type="text" id="redirect-uri" placeholder="http://localhost:8080/strava-dashboard.html" />
+      </div>
+    </div>
+
+    <div class="setup-box">
+      <h3>🤖 Konfiguracja Claude AI</h3>
+      <div class="input-group">
+        <label>ANTHROPIC API KEY</label>
+        <input type="password" id="anthropic-key" placeholder="sk-ant-..." />
+      </div>
+      <p class="help-text" style="margin-top:0.5rem">
+        Klucz wygenerujesz na <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a><br>
+        Przechowywany tylko lokalnie w przeglądarce.
+      </p>
+    </div>
+
+    <button class="btn-strava" onclick="startAuth()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg>
+      Połącz ze Stravą
+    </button>
+
+    <p class="help-text">
+      Utwórz aplikację na <a href="https://www.strava.com/settings/api" target="_blank">strava.com/settings/api</a><br>
+      W "Authorization Callback Domain" wpisz domenę swojej strony.<br>
+      Plik hostuj na Vercel / Netlify (darmowe).
+    </p>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <div class="top-bar">
+    <div class="top-bar-title">
+      <div class="dot"></div>
+      Trening
+    </div>
+    <button class="btn-logout" onclick="logout()">wyloguj</button>
+  </div>
+
+  <div class="athlete-strip" id="athlete-strip">
+    <div class="athlete-avatar-placeholder" id="athlete-avatar">?</div>
+    <div class="athlete-info">
+      <div class="name" id="athlete-name">Ładowanie...</div>
+      <div class="sub" id="athlete-location"></div>
+    </div>
+  </div>
+
+  <div id="error-banner" class="error-banner"></div>
+  <button class="refresh-btn" onclick="loadData()">↻ odśwież dane</button>
+
+  <!-- CYCLING THIS WEEK -->
+  <div class="section-label">🚴 kolarstwo szosowe — ten tydzień</div>
+  <div class="stats-grid">
+    <div class="stat-card highlight">
+      <div class="stat-icon">📏</div>
+      <div class="stat-val" id="cy-dist">—</div>
+      <div class="stat-unit">km</div>
+      <div class="stat-label">dystans</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">⏱</div>
+      <div class="stat-val" id="cy-time">—</div>
+      <div class="stat-unit">godz.</div>
+      <div class="stat-label">czas</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">⬆️</div>
+      <div class="stat-val" id="cy-elev">—</div>
+      <div class="stat-unit">m</div>
+      <div class="stat-label">przewyższenie</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🏃</div>
+      <div class="stat-val" id="cy-rides">—</div>
+      <div class="stat-unit">x</div>
+      <div class="stat-label">aktywności</div>
+    </div>
+  </div>
+
+  <!-- ALL ACTIVITIES THIS WEEK -->
+  <div class="section-label" style="margin-top:0.75rem">📊 wszystkie aktywności — ten tydzień</div>
+  <div class="stats-grid">
+    <div class="stat-card full-width">
+      <div>
+        <div class="stat-icon">🗓</div>
+        <div class="stat-val" id="all-count">—</div>
+        <div class="stat-label">łącznie aktywności</div>
+      </div>
+      <div class="stat-right">
+        <div class="stat-val" id="all-dist">—</div>
+        <div class="stat-unit">km łącznie</div>
+        <div class="stat-val" style="margin-top:0.5rem" id="all-time">—</div>
+        <div class="stat-unit">godz. ruchu</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BAR CHART -->
+  <div class="section-label" style="margin-top:0.75rem">📅 dystans dzienny (km)</div>
+  <div class="week-chart">
+    <div class="bars" id="week-bars"></div>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--orange)"></div>kolarstwo</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--surface2);border:1px solid var(--border)"></div>pozostałe</div>
+  </div>
+
+  <!-- AI SUMMARY -->
+  <div class="section-label">🤖 ai podsumowanie</div>
+  <div class="ai-card">
+    <div class="ai-card-header">
+      <span class="ai-badge">CLAUDE AI</span>
+      <span style="font-size:0.75rem;color:var(--muted);font-family:var(--font-mono)">po polsku</span>
+    </div>
+    <div class="ai-card-body">
+      <div id="ai-summary-text" class="ai-text">
+        <div class="ai-loading"><div class="spinner"></div>generuję podsumowanie...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUGGESTIONS -->
+  <div class="section-label" style="margin-top:0.75rem">📆 sugestie na najbliższe dni</div>
+  <div class="suggestions" id="suggestions-list">
+    <div class="ai-loading" style="padding:0 0 1rem"><div class="spinner"></div>planuję treningi...</div>
+  </div>
+
+  <!-- RECENT ACTIVITIES -->
+  <div class="section-label" style="margin-top:0.75rem">🕐 ostatnie aktywności</div>
+  <div class="activity-list" id="activity-list"></div>
+</div>
+
+<script>
+const STRAVA_AUTH_URL = 'https://www.strava.com/oauth/authorize';
+const STRAVA_TOKEN_URL = 'https://www.strava.com/oauth/token';
+const STRAVA_API = 'https://www.strava.com/api/v3';
+const DAYS_PL = ['Nd','Pn','Wt','Śr','Cz','Pt','Sb'];
+const MONTHS_PL = ['sty','lut','mar','kwi','maj','cze','lip','sie','wrz','paź','lis','gru'];
+
+function saveConfig() {
+  const cfg = {
+    clientId: document.getElementById('client-id').value.trim(),
+    clientSecret: document.getElementById('client-secret').value.trim(),
+    redirectUri: document.getElementById('redirect-uri').value.trim(),
+    anthropicKey: document.getElementById('anthropic-key').value.trim()
+  };
+  localStorage.setItem('strava_config', JSON.stringify(cfg));
+  return cfg;
+}
+
+function loadConfig() {
+  const raw = localStorage.getItem('strava_config');
+  if (!raw) return null;
+  const cfg = JSON.parse(raw);
+  if (cfg.clientId) document.getElementById('client-id').value = cfg.clientId;
+  if (cfg.clientSecret) document.getElementById('client-secret').value = cfg.clientSecret;
+  if (cfg.redirectUri) document.getElementById('redirect-uri').value = cfg.redirectUri;
+  if (cfg.anthropicKey) document.getElementById('anthropic-key').value = cfg.anthropicKey;
+  return cfg;
+}
+
+function getTokens() {
+  const raw = localStorage.getItem('strava_tokens');
+  return raw ? JSON.parse(raw) : null;
+}
+
+function saveTokens(t) {
+  localStorage.setItem('strava_tokens', JSON.stringify(t));
+}
+
+function logout() {
+  localStorage.removeItem('strava_tokens');
+  location.reload();
+}
+
+function startAuth() {
+  const cfg = saveConfig();
+  if (!cfg.clientId || !cfg.clientSecret || !cfg.redirectUri) {
+    alert('Wypełnij wszystkie pola konfiguracyjne!');
+    return;
+  }
+  const scope = 'read,activity:read_all';
+  const url = `${STRAVA_AUTH_URL}?client_id=${cfg.clientId}&redirect_uri=${encodeURIComponent(cfg.redirectUri)}&response_type=code&scope=${scope}`;
+  window.location.href = url;
+}
+
+async function exchangeCode(code) {
+  const cfg = loadConfig();
+  const res = await fetch(STRAVA_TOKEN_URL, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      client_id: cfg.clientId,
+      client_secret: cfg.clientSecret,
+      code,
+      grant_type: 'authorization_code'
+    })
+  });
+  if (!res.ok) throw new Error('Token exchange failed');
+  return res.json();
+}
+
+async function refreshToken() {
+  const cfg = loadConfig();
+  const tokens = getTokens();
+  const res = await fetch(STRAVA_TOKEN_URL, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      client_id: cfg.clientId,
+      client_secret: cfg.clientSecret,
+      refresh_token: tokens.refresh_token,
+      grant_type: 'refresh_token'
+    })
+  });
+  if (!res.ok) throw new Error('Refresh failed');
+  const data = await res.json();
+  saveTokens({...tokens, access_token: data.access_token, expires_at: data.expires_at});
+  return data.access_token;
+}
+
+async function getAccessToken() {
+  const tokens = getTokens();
+  if (!tokens) return null;
+  if (Date.now() / 1000 > tokens.expires_at - 60) {
+    return await refreshToken();
+  }
+  return tokens.access_token;
+}
+
+async function stravaFetch(endpoint) {
+  const token = await getAccessToken();
+  const res = await fetch(`${STRAVA_API}${endpoint}`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if (!res.ok) throw new Error(`Strava API error: ${res.status}`);
+  return res.json();
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-banner');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function getWeekBounds() {
+  const now = new Date();
+  const day = now.getDay();
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - (day === 0 ? 6 : day - 1));
+  monday.setHours(0,0,0,0);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  sunday.setHours(23,59,59,999);
+  return { start: monday, end: sunday };
+}
+
+function formatDist(m) { return (m/1000).toFixed(1); }
+function formatTime(s) { return (s/3600).toFixed(1); }
+function formatElev(m) { return Math.round(m); }
+
+function isCycling(type) {
+  return ['Ride','VirtualRide','EBikeRide','GravelRide'].includes(type);
+}
+
+function renderAthleteInfo(athlete) {
+  const nameEl = document.getElementById('athlete-name');
+  const locEl = document.getElementById('athlete-location');
+  const avatarEl = document.getElementById('athlete-avatar');
+  nameEl.textContent = `${athlete.firstname} ${athlete.lastname}`;
+  locEl.textContent = athlete.city ? `${athlete.city}, ${athlete.country}` : athlete.country || '';
+
+  if (athlete.profile && !athlete.profile.includes('avatar/athlete/large')) {
+    const img = document.createElement('img');
+    img.src = athlete.profile_medium || athlete.profile;
+    const wrap = document.createElement('div');
+    wrap.className = 'athlete-avatar';
+    wrap.appendChild(img);
+    avatarEl.replaceWith(wrap);
+  } else {
+    avatarEl.textContent = athlete.firstname[0];
+  }
+}
+
+function renderStats(activities) {
+  const {start} = getWeekBounds();
+  const weekActs = activities.filter(a => new Date(a.start_date) >= start);
+  const cycling = weekActs.filter(a => isCycling(a.type));
+  const all = weekActs;
+
+  document.getElementById('cy-dist').textContent = formatDist(cycling.reduce((s,a)=>s+a.distance,0));
+  document.getElementById('cy-time').textContent = formatTime(cycling.reduce((s,a)=>s+a.moving_time,0));
+  document.getElementById('cy-elev').textContent = formatElev(cycling.reduce((s,a)=>s+(a.total_elevation_gain||0),0));
+  document.getElementById('cy-rides').textContent = cycling.length;
+  document.getElementById('all-count').textContent = all.length;
+  document.getElementById('all-dist').textContent = formatDist(all.reduce((s,a)=>s+a.distance,0));
+  document.getElementById('all-time').textContent = formatTime(all.reduce((s,a)=>s+a.moving_time,0));
+}
+
+function renderBarChart(activities) {
+  const {start} = getWeekBounds();
+  const today = new Date();
+  const days = Array.from({length:7}, (_,i) => {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    return d;
+  });
+
+  const dayData = days.map(d => {
+    const acts = activities.filter(a => {
+      const ad = new Date(a.start_date);
+      return ad.getDate()===d.getDate() && ad.getMonth()===d.getMonth() && ad.getFullYear()===d.getFullYear();
+    });
+    return {
+      label: DAYS_PL[d.getDay()],
+      cycling: acts.filter(a=>isCycling(a.type)).reduce((s,a)=>s+a.distance,0)/1000,
+      other: acts.filter(a=>!isCycling(a.type)).reduce((s,a)=>s+a.distance,0)/1000,
+      isToday: d.toDateString()===today.toDateString()
+    };
+  });
+
+  const maxVal = Math.max(...dayData.map(d=>d.cycling+d.other), 1);
+  const container = document.getElementById('week-bars');
+  container.innerHTML = dayData.map(d => {
+    const cyH = Math.round((d.cycling/maxVal)*68);
+    const otH = Math.round((d.other/maxVal)*68);
+    return `<div class="bar-wrap ${d.isToday?'bar-today':''}">
+      ${otH>0?`<div class="bar other" style="height:${otH}px"></div>`:''}
+      <div class="bar cycling" style="height:${Math.max(cyH,d.cycling>0?4:0)}px"></div>
+      <div class="bar-day">${d.label}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderRecentActivities(activities) {
+  const recent = activities.slice(0,8);
+  const container = document.getElementById('activity-list');
+  if (!recent.length) { container.innerHTML = '<p style="padding:1rem;color:var(--muted);font-size:0.8rem;font-family:var(--font-mono)">Brak aktywności</p>'; return; }
+
+  const icons = {Ride:'🚴',VirtualRide:'🚴',Run:'🏃',Walk:'🚶',Hike:'🥾',Swim:'🏊',GravelRide:'🚵',EBikeRide:'⚡'};
+  container.innerHTML = recent.map(a => {
+    const date = new Date(a.start_date_local || a.start_date);
+    const dateStr = `${date.getDate()} ${MONTHS_PL[date.getMonth()]}`;
+    const icon = icons[a.type] || '🏅';
+    const cyc = isCycling(a.type);
+    return `<div class="activity-item">
+      <div class="act-icon ${cyc?'cycling':''}">${icon}</div>
+      <div class="act-info">
+        <div class="act-name">${a.name}</div>
+        <div class="act-date">${dateStr} · ${a.type}</div>
+      </div>
+      <div class="act-stats">
+        <div class="act-dist">${formatDist(a.distance)} km</div>
+        <div class="act-time">${formatTime(a.moving_time)}h</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function generateAISummary(activities) {
+  const {start} = getWeekBounds();
+  const weekActs = activities.filter(a => new Date(a.start_date) >= start);
+  const cycling = weekActs.filter(a => isCycling(a.type));
+  const other = weekActs.filter(a => !isCycling(a.type));
+  const recentAll = activities.slice(0,14);
+
+  const stats = {
+    tydzien_kolarstwo: {
+      aktywnosci: cycling.length,
+      dystans_km: (cycling.reduce((s,a)=>s+a.distance,0)/1000).toFixed(1),
+      czas_h: (cycling.reduce((s,a)=>s+a.moving_time,0)/3600).toFixed(1),
+      przewyzszenie_m: Math.round(cycling.reduce((s,a)=>s+(a.total_elevation_gain||0),0))
+    },
+    tydzien_wszystkie: {
+      aktywnosci: weekActs.length,
+      dystans_km: (weekActs.reduce((s,a)=>s+a.distance,0)/1000).toFixed(1),
+      czas_h: (weekActs.reduce((s,a)=>s+a.moving_time,0)/3600).toFixed(1)
+    },
+    inne_aktywnosci: other.map(a=>a.type),
+    ostatnie_14_dni: recentAll.map(a=>({
+      typ: a.type,
+      dystans_km: (a.distance/1000).toFixed(1),
+      czas_h: (a.moving_time/3600).toFixed(1),
+      data: a.start_date_local?.split('T')[0] || a.start_date.split('T')[0]
+    }))
+  };
+
+  const prompt = `Jesteś trenerem personalnym z poczuciem humoru. Przeanalizuj poniższe dane treningowe ze Stravy i napisz:
+1. Krótkie, zabawne podsumowanie tygodnia (2-3 zdania, po polsku)
+2. 3 konkretne sugestie treningowe na najbliższe 3 dni (format JSON)
+
+Użytkownik uprawia kolarstwo szosowe jako główną dyscyplinę, reszta to "pozostałe".
+
+Dane:
+${JSON.stringify(stats, null, 2)}
+
+Odpowiedz TYLKO w formacie JSON:
+{
+  "podsumowanie": "tekst podsumowania z nutką humoru",
+  "sugestie": [
+    {"dzien": "Jutro", "ikona": "🚴", "trening": "opis treningu"},
+    {"dzien": "Pojutrze", "ikona": "💪", "trening": "opis"},
+    {"dzien": "Za 3 dni", "ikona": "🧘", "trening": "opis"}
+  ]
+}`;
+
+  try {
+    const cfg = JSON.parse(localStorage.getItem('strava_config') || '{}');
+    const apiKey = cfg.anthropicKey;
+    if (!apiKey) {
+      document.getElementById('ai-summary-text').innerHTML = `<span style="color:var(--muted)">Brak klucza Anthropic API. Wyloguj się i wpisz klucz w konfiguracji.</span>`;
+      document.getElementById('suggestions-list').innerHTML = '';
+      return;
+    }
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type':'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{role:'user', content: prompt}]
+      })
+    });
+
+    const data = await res.json();
+    const text = data.content.map(i=>i.text||'').join('').replace(/```json|```/g,'').trim();
+    const parsed = JSON.parse(text);
+
+    document.getElementById('ai-summary-text').innerHTML = `<p>${parsed.podsumowanie}</p>`;
+
+    const sugContainer = document.getElementById('suggestions-list');
+    sugContainer.innerHTML = parsed.sugestie.map(s => `
+      <div class="suggestion-item">
+        <div class="sug-icon">${s.ikona}</div>
+        <div>
+          <div class="sug-day">${s.dzien.toUpperCase()}</div>
+          <div class="sug-text">${s.trening}</div>
+        </div>
+      </div>
+    `).join('');
+
+  } catch(e) {
+    document.getElementById('ai-summary-text').innerHTML = `<span style="color:var(--muted)">Nie udało się wygenerować podsumowania. Sprawdź połączenie.</span>`;
+    document.getElementById('suggestions-list').innerHTML = '';
+  }
+}
+
+async function loadData() {
+  const overlay = document.getElementById('loading-overlay');
+  overlay.style.display = 'flex';
+  document.getElementById('error-banner').style.display = 'none';
+
+  try {
+    const [athlete, activities] = await Promise.all([
+      stravaFetch('/athlete'),
+      stravaFetch('/athlete/activities?per_page=50&page=1')
+    ]);
+
+    renderAthleteInfo(athlete);
+    renderStats(activities);
+    renderBarChart(activities);
+    renderRecentActivities(activities);
+    generateAISummary(activities);
+
+  } catch(e) {
+    showError(`Błąd: ${e.message}. Sprawdź dane konfiguracyjne.`);
+  } finally {
+    overlay.style.display = 'none';
+  }
+}
+
+async function init() {
+  loadConfig();
+  const urlParams = new URLSearchParams(window.location.search);
+  const code = urlParams.get('code');
+
+  if (code) {
+    document.getElementById('loading-overlay').style.display = 'flex';
+    try {
+      const tokens = await exchangeCode(code);
+      saveTokens(tokens);
+      window.history.replaceState({}, document.title, window.location.pathname);
+    } catch(e) {
+      alert('Błąd autoryzacji: ' + e.message);
+      document.getElementById('loading-overlay').style.display = 'none';
+      return;
+    }
+  }
+
+  const tokens = getTokens();
+  if (tokens) {
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('dashboard').style.display = 'block';
+    await loadData();
+  }
+}
+
+init();
+</script>
+</body>
+</html>
